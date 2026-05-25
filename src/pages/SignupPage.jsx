@@ -1,20 +1,9 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, Building2, Phone, ShieldCheck, Sparkles, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, Building2, ShieldCheck, ArrowRight, Eye, EyeOff, MessageSquare } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { getFrappeError } from '../utils/error';
-
-const pageVariants = {
-  initial: { opacity: 0 },
-  in: { opacity: 1 },
-  out: { opacity: 0 }
-};
-
-const pageTransition = {
-  duration: 0.3,
-  ease: 'easeInOut'
-};
 
 const SignupPage = () => {
   const [step, setStep] = useState(1); 
@@ -132,49 +121,22 @@ const SignupPage = () => {
   };
 
   return (
-    <motion.div 
-      className="auth-layout"
-      initial="initial"
-      animate="in"
-      exit="out"
-      variants={pageVariants}
-      transition={pageTransition}
-    >
-      <div className="auth-banner" style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.1), rgba(79,70,229,0.05))', borderLeft: 'none', borderRight: '1px solid var(--border)' }}>
-        <div className="auth-banner-content animate-in delay-300">
-          <div style={{ background: 'rgba(255,255,255,0.05)', padding: '1.5rem', borderRadius: '1rem', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)', display: 'inline-block', marginBottom: '2rem' }}>
-            <Sparkles size={48} color="var(--primary)" />
-          </div>
-          <h1 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '1rem', letterSpacing: '-0.025em', background: 'linear-gradient(to right, #fff, #a1a1aa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            Join SMS Pro
-          </h1>
-          <p style={{ fontSize: '1.125rem', color: 'var(--text-muted)', maxWidth: '400px', margin: '0 auto', lineHeight: 1.6 }}>
-            Set up your account in minutes. Gain access to powerful campaign tools and detailed analytics today.
-          </p>
-        </div>
-      </div>
-
+    <motion.div className="auth-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="auth-container">
-        <div className="glass-card animate-in" style={{ padding: '3rem 2.5rem', width: '100%', maxWidth: step === 3 ? '520px' : '420px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', letterSpacing: '-0.025em' }}>
-              {step === 1 ? 'Create an Account' : step === 2 ? 'Verify Email' : 'Finalize Details'}
-            </h2>
-            <p style={{ color: 'var(--text-muted)' }}>
-              {step === 1 ? 'Enter your email to get started' : 
-               step === 2 ? `Enter the 6-digit code sent to ${email}` : 
-               'Tell us more about yourself to finish setup'}
+        <div className="auth-card" style={{ maxWidth: step === 3 ? '520px' : '420px' }}>
+          <div className="auth-header">
+            <div className="auth-logo"><MessageSquare size={22} /></div>
+            <h2>{step === 1 ? 'Create an account' : step === 2 ? 'Verify email' : 'Complete your profile'}</h2>
+            <p>
+              {step === 1 ? 'Enter your work email to get started' :
+               step === 2 ? `Enter the 6-digit code sent to ${email}` :
+               'Provide your business details to finish setup'}
             </p>
           </div>
-
-          {error && (
-            <div className="animate-in" style={{ padding: '1rem', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: '#ff5c5c', borderRadius: '0.75rem', marginBottom: '1.5rem', fontSize: '0.875rem', textAlign: 'center' }}>
-              {error}
-            </div>
-          )}
+          {error && <div className="alert-error">{error}</div>}
 
           {step === 1 && (
-            <form onSubmit={handleSendOTP} className="animate-in delay-100">
+            <form onSubmit={handleSendOTP} >
               <div className="input-group">
                 <label>Email Address</label>
                 <div className="input-icon-wrapper">
@@ -197,7 +159,7 @@ const SignupPage = () => {
           )}
 
           {step === 2 && (
-            <form onSubmit={handleVerifyOTP} className="animate-in delay-100">
+            <form onSubmit={handleVerifyOTP} >
               <div className="input-group">
                 <label>Verification Code</label>
                 <div className="input-icon-wrapper">
@@ -223,7 +185,7 @@ const SignupPage = () => {
           )}
 
           {step === 3 && (
-            <form onSubmit={handleCompleteSignup} className="animate-in delay-100">
+            <form onSubmit={handleCompleteSignup} >
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
                 <div className="input-group">
                   <label>Full Name</label>
@@ -458,9 +420,16 @@ const SignupPage = () => {
             </form>
           )}
 
-          <p className="animate-in delay-200" style={{ textAlign: 'center', marginTop: '2.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Already have an account? <Link to="/login" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>Log in</Link>
+          <p className="auth-footer">
+            Already have an account? <Link to="/login">Log in</Link>
           </p>
+        </div>
+      </div>
+
+      <div className="auth-banner">
+        <div className="auth-banner-content">
+          <h1>Start sending business SMS today</h1>
+          <p>Create your account in minutes and manage contacts, templates, and campaigns from one platform.</p>
         </div>
       </div>
     </motion.div>

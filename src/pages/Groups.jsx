@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  FolderHeart, Plus, Edit2, Trash2, X, ChevronLeft, ChevronRight, 
-  Users, ArrowLeft, UserMinus, UserPlus, Search, Clock, ShieldCheck,
-  Check, CheckSquare, Square, ToggleLeft, ToggleRight
+import {
+  FolderHeart, Plus, Edit2, Trash2, Users, ArrowLeft, UserMinus, UserPlus,
+  Clock, ShieldCheck, CheckSquare, Square,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { getFrappeError } from '../utils/error';
+import PageHeader from '../components/ui/PageHeader';
+import LoadingState from '../components/ui/LoadingState';
+import EmptyState from '../components/ui/EmptyState';
+import Pagination from '../components/ui/Pagination';
+import SearchInput from '../components/ui/SearchInput';
+import Modal from '../components/ui/Modal';
+import ConfirmModal from '../components/ui/ConfirmModal';
 
 const Groups = () => {
   const [view, setView] = useState('list'); // 'list' or 'detail'
@@ -27,11 +32,11 @@ const Groups = () => {
   const [allContacts, setAllContacts] = useState([]); // All available client contacts
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
-  
+
   // Group Member List Pagination State
   const [memberPage, setMemberPage] = useState(1);
   const memberPageSize = 8; // Perfectly sized to prevent page scrolling
-  
+
   // Add Member Modal State
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [addMemberSearch, setAddMemberSearch] = useState('');
@@ -45,7 +50,7 @@ const Groups = () => {
     isOpen: false,
     title: '',
     message: '',
-    onConfirm: null
+    onConfirm: null,
   });
 
   useEffect(() => {
@@ -65,7 +70,7 @@ const Groups = () => {
       const res = await fetch(`/api/method/sms.sms.group.api.get_groups?page=${pageNum}&page_size=${pageSize}`);
       const data = await res.json();
       if (res.ok && data.message) {
-        const sorted = (data.message.groups || []).sort((a, b) => 
+        const sorted = (data.message.groups || []).sort((a, b) =>
           a.group_name.localeCompare(b.group_name)
         );
         setGroups(sorted);
@@ -100,7 +105,7 @@ const Groups = () => {
       onConfirm: () => {
         onConfirmCallback();
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
-      }
+      },
     });
   };
 
@@ -114,7 +119,7 @@ const Groups = () => {
     setIsSelectMode(false);
     setSelectedMembers([]);
     setMemberPage(1);
-    
+
     try {
       // 1. Fetch current group members
       const res = await fetch(`/api/method/sms.sms.group.api.get_group?name=${group.name}`);
@@ -125,10 +130,10 @@ const Groups = () => {
         setSelectedGroup(prev => ({
           ...prev,
           contact_count: data.message.contact_count,
-          creation: data.message.creation
+          creation: data.message.creation,
         }));
       }
-      
+
       // 2. Fetch all contacts for lookup/adds
       await fetchAllContacts();
     } catch (err) {
@@ -163,7 +168,7 @@ const Groups = () => {
       ? '/api/method/sms.sms.group.api.update_group'
       : '/api/method/sms.sms.group.api.create_group';
 
-    const payload = isEditing 
+    const payload = isEditing
       ? { name: editingGroup.name, group_name: formData.group_name }
       : { group_name: formData.group_name };
 
@@ -172,7 +177,7 @@ const Groups = () => {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
 
@@ -202,7 +207,7 @@ const Groups = () => {
           const res = await fetch('/api/method/sms.sms.group.api.delete_group', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name })
+            body: JSON.stringify({ name }),
           });
           if (res.ok) {
             toast.success('Group deleted', { id: tId });
@@ -233,8 +238,8 @@ const Groups = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: selectedGroup.name,
-          contacts: JSON.stringify([contact.name])
-        })
+          contacts: JSON.stringify([contact.name]),
+        }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -262,8 +267,8 @@ const Groups = () => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name: selectedGroup.name,
-              contacts: JSON.stringify([contact.name])
-            })
+              contacts: JSON.stringify([contact.name]),
+            }),
           });
           const data = await res.json();
           if (res.ok) {
@@ -298,8 +303,8 @@ const Groups = () => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name: selectedGroup.name,
-              contacts: JSON.stringify(selectedMembers)
-            })
+              contacts: JSON.stringify(selectedMembers),
+            }),
           });
           const data = await res.json();
           if (res.ok) {
@@ -381,7 +386,7 @@ const Groups = () => {
   // Helper variables for Detail View Pagination
   const filteredMembers = getGroupMembersDetails();
   const memberTotalPages = Math.ceil(filteredMembers.length / memberPageSize) || 1;
-  
+
   // Auto-correct page bound checks
   useEffect(() => {
     if (memberPage > memberTotalPages) {
@@ -400,92 +405,88 @@ const Groups = () => {
   };
 
   return (
-    <div className="page-container animate-in">
+    <div className="page-container">
       {/* 1. LIST VIEW */}
       {view === 'list' && (
         <>
-          <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <h1 className="page-title">Groups</h1>
-              <p className="page-description">Organize your contacts into targeted groups.</p>
-            </div>
-            <button className="btn btn-primary" onClick={() => handleOpenModal()}>
-              <Plus size={18} /> Create Group
-            </button>
-          </header>
+          <PageHeader
+            title="Groups"
+            description="Organize your contacts into targeted groups."
+            actions={
+              <button className="btn btn-primary" onClick={() => handleOpenModal()} type="button">
+                <Plus size={16} /> Create Group
+              </button>
+            }
+          />
 
           {loading ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading groups...</div>
+            <LoadingState message="Loading groups..." />
           ) : groups.length === 0 ? (
-            <div className="blank-slate">
-              <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '50%', marginBottom: '1rem' }}>
-                <FolderHeart size={32} color="var(--primary)" />
-              </div>
-              <h3>No Groups Found</h3>
-              <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', marginBottom: '1.5rem' }}>Create groups to easily send bulk SMS campaigns.</p>
-              <button className="btn btn-primary" onClick={() => handleOpenModal()}>
-                <Plus size={18} /> Create Your First Group
-              </button>
-            </div>
+            <EmptyState
+              icon={FolderHeart}
+              title="No Groups Found"
+              description="Create groups to easily send bulk SMS campaigns."
+              action={
+                <button className="btn btn-primary" onClick={() => handleOpenModal()} type="button">
+                  <Plus size={16} /> Create Your First Group
+                </button>
+              }
+            />
           ) : (
             <>
-              <div className="glass-card" style={{ overflow: 'hidden', marginBottom: '1.5rem' }}>
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <div className="card table-card">
+                <div className="table-wrapper">
+                  <table className="data-table">
                     <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border)', background: 'rgba(0,0,0,0.2)' }}>
-                        <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.875rem' }}>Group Name</th>
-                        <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.875rem' }}>Group ID</th>
-                        <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.875rem' }}>Total Members</th>
-                        <th style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.875rem', textAlign: 'right' }}>Actions</th>
+                      <tr>
+                        <th>Group Name</th>
+                        <th>Group ID</th>
+                        <th>Total Members</th>
+                        <th className="text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {groups.map((group) => (
-                        <tr key={group.name} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                          <td style={{ padding: '1.25rem 1.5rem' }}>
-                            <button 
+                        <tr key={group.name}>
+                          <td>
+                            <button
+                              type="button"
+                              className="table-link"
                               onClick={() => handleOpenDetail(group)}
-                              style={{ background: 'transparent', border: 'none', color: 'var(--text-main)', fontWeight: 600, cursor: 'pointer', textAlign: 'left', outline: 'none', fontSize: '1rem' }}
-                              onMouseOver={(e) => e.currentTarget.style.color = 'var(--primary)'}
-                              onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-main)'}
                             >
                               {group.group_name}
                             </button>
                           </td>
-                          <td style={{ padding: '1.25rem 1.5rem', color: 'var(--text-muted)' }}>{group.group_id}</td>
-                          <td style={{ padding: '1.25rem 1.5rem' }}>
-                            <span style={{ background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.25rem 0.75rem', borderRadius: '50px', fontSize: '0.875rem', fontWeight: 600 }}>
+                          <td className="text-muted">{group.group_id}</td>
+                          <td>
+                            <span className="badge badge-primary">
                               {group.contact_count || 0} members
                             </span>
                           </td>
-                          <td style={{ padding: '1.25rem 1.5rem', textAlign: 'right' }}>
-                            <button 
+                          <td className="text-right">
+                            <button
+                              type="button"
+                              className="btn-icon primary"
                               onClick={() => handleOpenDetail(group)}
                               title="View Details & Members"
-                              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', marginRight: '1rem', transition: 'color 0.2s' }}
-                              onMouseOver={(e) => e.currentTarget.style.color = 'var(--primary)'}
-                              onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                             >
-                              <Users size={18} />
+                              <Users size={16} />
                             </button>
-                            <button 
+                            <button
+                              type="button"
+                              className="btn-icon primary"
                               onClick={() => handleOpenModal(group)}
                               title="Rename Group"
-                              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', marginRight: '1rem', transition: 'color 0.2s' }}
-                              onMouseOver={(e) => e.currentTarget.style.color = 'var(--primary)'}
-                              onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                             >
-                              <Edit2 size={18} />
+                              <Edit2 size={16} />
                             </button>
-                            <button 
+                            <button
+                              type="button"
+                              className="btn-icon danger"
                               onClick={() => handleDelete(group.name)}
                               title="Delete Group"
-                              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', transition: 'color 0.2s' }}
-                              onMouseOver={(e) => e.currentTarget.style.color = '#ef4444'}
-                              onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                             >
-                              <Trash2 size={18} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         </tr>
@@ -495,42 +496,7 @@ const Groups = () => {
                 </div>
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderRadius: '1rem' }}>
-                  <button 
-                    onClick={() => setPage(p => Math.max(1, p - 1))} 
-                    disabled={page === 1}
-                    className="btn" 
-                    style={{ 
-                      background: page === 1 ? 'transparent' : 'var(--primary-light)', 
-                      color: page === 1 ? 'var(--text-muted)' : 'var(--primary)',
-                      opacity: page === 1 ? 0.5 : 1,
-                      padding: '0.5rem 1rem'
-                    }}
-                  >
-                    <ChevronLeft size={18} /> Previous
-                  </button>
-                  
-                  <span style={{ color: 'var(--text-main)', fontSize: '0.875rem', fontWeight: 600 }}>
-                    Page <span style={{ color: 'var(--primary)' }}>{page}</span> of {totalPages}
-                  </span>
-                  
-                  <button 
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))} 
-                    disabled={page === totalPages}
-                    className="btn" 
-                    style={{ 
-                      background: page === totalPages ? 'transparent' : 'var(--primary-light)', 
-                      color: page === totalPages ? 'var(--text-muted)' : 'var(--primary)',
-                      opacity: page === totalPages ? 0.5 : 1,
-                      padding: '0.5rem 1rem'
-                    }}
-                  >
-                    Next <ChevronRight size={18} />
-                  </button>
-                </div>
-              )}
+              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </>
           )}
         </>
@@ -538,255 +504,179 @@ const Groups = () => {
 
       {/* 2. GROUP DETAIL VIEW */}
       {view === 'detail' && selectedGroup && (
-        <div className="animate-in">
-          {/* Header & Back Button */}
-          <button 
-            onClick={() => setView('list')}
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '0.5rem', 
-              background: 'transparent', 
-              border: 'none', 
-              color: 'var(--text-muted)', 
-              cursor: 'pointer', 
-              marginBottom: '1.5rem',
-              fontSize: '0.95rem',
-              fontWeight: 500,
-              transition: 'color 0.2s'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.color = 'var(--text-main)'}
-            onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
-          >
+        <>
+          <button type="button" className="back-link" onClick={() => setView('list')}>
             <ArrowLeft size={16} /> Back to Groups
           </button>
 
-          <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-            <div>
-              <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <PageHeader
+            title={
+              <span className="flex-between gap-sm" style={{ display: 'inline-flex', alignItems: 'center' }}>
                 {selectedGroup.group_name}
-                <button 
+                <button
+                  type="button"
+                  className="btn-icon"
                   onClick={() => handleOpenModal(selectedGroup)}
                   title="Rename Group"
-                  style={{ 
-                    background: 'transparent', 
-                    border: 'none', 
-                    color: 'var(--text-muted)', 
-                    cursor: 'pointer', 
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    padding: '0.25rem',
-                    borderRadius: '0.375rem',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseOver={(e) => {
-                    e.currentTarget.style.color = 'var(--primary)';
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                  }}
-                  onMouseOut={(e) => {
-                    e.currentTarget.style.color = 'var(--text-muted)';
-                    e.currentTarget.style.background = 'transparent';
-                  }}
                 >
                   <Edit2 size={16} />
                 </button>
-              </h1>
-              <p className="page-description" style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              </span>
+            }
+            description={
+              <span style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <ShieldCheck size={16} color="var(--primary)" /> {selectedGroup.group_id}
+                  <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />
+                  {selectedGroup.group_id}
                 </span>
                 {selectedGroup.creation && (
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Clock size={16} /> Created: {new Date(selectedGroup.creation).toLocaleDateString()}
+                    <Clock size={16} />
+                    Created: {new Date(selectedGroup.creation).toLocaleDateString()}
                   </span>
                 )}
-              </p>
-            </div>
-            
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-              {/* Select Members / Cancel Selection button */}
-              {groupContacts.length > 0 && (
-                <button 
-                  className="btn" 
-                  style={{ 
-                    background: isSelectMode ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255,255,255,0.05)', 
-                    color: isSelectMode ? '#ef4444' : 'var(--text-main)',
-                    borderColor: isSelectMode ? '#ef4444' : 'var(--border)'
-                  }} 
-                  onClick={() => {
-                    setIsSelectMode(!isSelectMode);
-                    setSelectedMembers([]);
-                  }}
-                >
-                  {isSelectMode ? 'Cancel Select' : 'Select Members'}
-                </button>
-              )}
-
-              
-              <button className="btn btn-primary" onClick={() => setIsAddMemberOpen(true)}>
-                <UserPlus size={18} /> Add Member
-              </button>
-            </div>
-          </header>
-
-          {loadingDetail ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading group details...</div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
-              
-              {/* Group members list card */}
-              <div className="glass-card" style={{ padding: '1.5rem' }}>
-                
-                {/* Selection Action Bar (shows when in select mode) */}
-                {isSelectMode && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{ 
-                      display: 'flex', 
-                      justifyContent: 'space-between', 
-                      alignItems: 'center', 
-                      background: 'var(--primary-light)', 
-                      border: '1px solid rgba(79, 70, 229, 0.3)', 
-                      borderRadius: '0.75rem', 
-                      padding: '0.75rem 1.25rem', 
-                      marginBottom: '1.5rem' 
+              </span>
+            }
+            actions={
+              <>
+                {groupContacts.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={isSelectMode ? { color: 'var(--danger)', borderColor: 'var(--danger)', background: 'var(--danger-bg)' } : undefined}
+                    onClick={() => {
+                      setIsSelectMode(!isSelectMode);
+                      setSelectedMembers([]);
                     }}
                   >
-                    <span style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.9rem' }}>
-                      {selectedMembers.length} member(s) selected
-                    </span>
-                    <div style={{ display: 'flex', gap: '0.75rem' }}>
-                      <button 
-                        className="btn" 
-                        onClick={handleBulkRemoveMembers}
-                        disabled={selectedMembers.length === 0}
-                        style={{ 
-                          padding: '0.375rem 1rem', 
-                          fontSize: '0.85rem', 
-                          background: '#ef4444', 
-                          color: 'white',
-                          opacity: selectedMembers.length === 0 ? 0.5 : 1
-                        }}
-                      >
-                        Remove Selected
-                      </button>
-                    </div>
-                  </motion.div>
+                    {isSelectMode ? 'Cancel Select' : 'Select Members'}
+                  </button>
                 )}
+                <button type="button" className="btn btn-primary" onClick={() => setIsAddMemberOpen(true)}>
+                  <UserPlus size={16} /> Add Member
+                </button>
+              </>
+            }
+          />
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>
-                    Group Members ({selectedGroup.contact_count || 0})
-                  </h3>
-                  
-                  {/* Search inside group members */}
-                  <div style={{ position: 'relative', width: '100%', maxWidth: '280px' }}>
-                    <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-                    <input 
-                      type="text" 
-                      placeholder="Search members..." 
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      style={{ 
-                        width: '100%', 
-                        padding: '0.625rem 1rem 0.625rem 2.5rem', 
-                        background: 'rgba(0,0,0,0.2)', 
-                        border: '1px solid var(--border)', 
-                        borderRadius: '0.75rem', 
-                        color: 'white',
-                        fontSize: '0.875rem',
-                        outline: 'none'
-                      }}
-                    />
-                  </div>
+          {loadingDetail ? (
+            <LoadingState message="Loading group details..." />
+          ) : (
+            <div className="card card-padded">
+              {isSelectMode && (
+                <div
+                  className="flex-between mb-lg"
+                  style={{
+                    background: 'var(--primary-light)',
+                    border: '1px solid var(--primary)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '0.75rem 1.25rem',
+                  }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>
+                    {selectedMembers.length} member(s) selected
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={handleBulkRemoveMembers}
+                    disabled={selectedMembers.length === 0}
+                  >
+                    Remove Selected
+                  </button>
                 </div>
+              )}
 
-                {groupContacts.length === 0 ? (
-                  <div style={{ padding: '3rem 1.5rem', textAlign: 'center', border: '1px dashed var(--border)', borderRadius: '1rem', background: 'rgba(255,255,255,0.01)' }}>
-                    <Users size={32} color="var(--text-muted)" style={{ opacity: 0.5, marginBottom: '1rem' }} />
-                    <h4 style={{ fontWeight: 600, marginBottom: '0.25rem' }}>No members in this group</h4>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '1rem' }}>Get started by adding contacts to this campaign segment.</p>
-                    <button className="btn btn-primary" onClick={() => setIsAddMemberOpen(true)}>
-                      <UserPlus size={18} /> Add Your First Member
+              <div className="flex-between mb-lg" style={{ flexWrap: 'wrap', gap: '1rem' }}>
+                <h3 style={{ fontSize: '1.0625rem', fontWeight: 700 }}>
+                  Group Members ({selectedGroup.contact_count || 0})
+                </h3>
+                <SearchInput
+                  value={memberSearch}
+                  onChange={(e) => setMemberSearch(e.target.value)}
+                  placeholder="Search members..."
+                  style={{ maxWidth: '280px', width: '100%' }}
+                />
+              </div>
+
+              {groupContacts.length === 0 ? (
+                <EmptyState
+                  icon={Users}
+                  title="No members in this group"
+                  description="Get started by adding contacts to this campaign segment."
+                  action={
+                    <button type="button" className="btn btn-primary" onClick={() => setIsAddMemberOpen(true)}>
+                      <UserPlus size={16} /> Add Your First Member
                     </button>
-                  </div>
-                ) : filteredMembers.length === 0 ? (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    No members match your search criteria.
-                  </div>
-                ) : (
-                  <>
-                    <div style={{ overflowX: 'auto', marginBottom: '1.5rem' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                  }
+                />
+              ) : filteredMembers.length === 0 ? (
+                <EmptyState
+                  icon={Users}
+                  title="No matching members"
+                  description="No members match your search criteria."
+                />
+              ) : (
+                <>
+                  <div className="table-card" style={{ marginBottom: '1rem' }}>
+                    <div className="table-wrapper">
+                      <table className="data-table">
                         <thead>
-                          <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                          <tr>
                             {isSelectMode && (
-                              <th style={{ padding: '0.75rem 1rem', width: '48px' }}>
-                                <button 
+                              <th style={{ width: '48px' }}>
+                                <button
+                                  type="button"
+                                  className="btn-icon primary"
                                   onClick={() => handleSelectAllVisible(!isAllPageSelected(paginatedMembers), paginatedMembers)}
-                                  style={{ 
-                                    background: 'transparent', 
-                                    border: 'none', 
-                                    color: 'var(--primary)', 
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center' 
-                                  }}
                                 >
                                   {isAllPageSelected(paginatedMembers) ? (
                                     <CheckSquare size={18} />
                                   ) : (
-                                    <Square size={18} color="rgba(255,255,255,0.2)" />
+                                    <Square size={18} />
                                   )}
                                 </button>
                               </th>
                             )}
-                            <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.825rem' }}>Name</th>
-                            <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.825rem' }}>Phone</th>
-                            <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.825rem' }}>Email</th>
-                            {!isSelectMode && (
-                              <th style={{ padding: '0.75rem 1rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.825rem', textAlign: 'right' }}>Actions</th>
-                            )}
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            {!isSelectMode && <th className="text-right">Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {paginatedMembers.map((member) => (
-                            <tr key={member.name} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)', background: selectedMembers.includes(member.name) ? 'rgba(79, 70, 229, 0.03)' : 'transparent' }}>
+                            <tr
+                              key={member.name}
+                              style={selectedMembers.includes(member.name) ? { background: 'var(--primary-light)' } : undefined}
+                            >
                               {isSelectMode && (
-                                <td style={{ padding: '1rem' }}>
-                                  <button 
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="btn-icon primary"
                                     onClick={() => handleToggleSelectMember(member.name)}
-                                    style={{ 
-                                      background: 'transparent', 
-                                      border: 'none', 
-                                      color: 'var(--primary)', 
-                                      cursor: 'pointer',
-                                      display: 'flex',
-                                      alignItems: 'center' 
-                                    }}
                                   >
                                     {selectedMembers.includes(member.name) ? (
                                       <CheckSquare size={18} />
                                     ) : (
-                                      <Square size={18} color="rgba(255,255,255,0.2)" />
+                                      <Square size={18} />
                                     )}
                                   </button>
                                 </td>
                               )}
-                              <td style={{ padding: '1rem', fontWeight: 600 }}>{member.contact_person_name}</td>
-                              <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>{member.phone_number}</td>
-                              <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>{member.contact_email || '-'}</td>
+                              <td><strong>{member.contact_person_name}</strong></td>
+                              <td className="text-muted">{member.phone_number}</td>
+                              <td className="text-muted">{member.contact_email || '—'}</td>
                               {!isSelectMode && (
-                                <td style={{ padding: '1rem', textAlign: 'right' }}>
-                                  <button 
+                                <td className="text-right">
+                                  <button
+                                    type="button"
+                                    className="btn-icon danger"
                                     onClick={() => handleRemoveMember(member)}
                                     title="Remove member from group"
-                                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', transition: 'color 0.2s' }}
-                                    onMouseOver={(e) => e.currentTarget.style.color = '#ef4444'}
-                                    onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                                   >
-                                    <UserMinus size={18} />
+                                    <UserMinus size={16} />
                                   </button>
                                 </td>
                               )}
@@ -795,291 +685,97 @@ const Groups = () => {
                         </tbody>
                       </table>
                     </div>
+                  </div>
 
-                    {/* Member List Pagination Footer */}
-                    {memberTotalPages > 1 && (
-                      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderRadius: '1rem', background: 'rgba(0,0,0,0.1)' }}>
-                        <button 
-                          onClick={() => setMemberPage(p => Math.max(1, p - 1))} 
-                          disabled={memberPage === 1}
-                          className="btn" 
-                          style={{ 
-                            background: memberPage === 1 ? 'transparent' : 'var(--primary-light)', 
-                            color: memberPage === 1 ? 'var(--text-muted)' : 'var(--primary)',
-                            opacity: memberPage === 1 ? 0.5 : 1,
-                            padding: '0.5rem 1rem'
-                          }}
-                        >
-                          <ChevronLeft size={18} /> Previous
-                        </button>
-                        
-                        <span style={{ color: 'var(--text-main)', fontSize: '0.875rem', fontWeight: 600 }}>
-                          Page <span style={{ color: 'var(--primary)' }}>{memberPage}</span> of {memberTotalPages}
-                        </span>
-                        
-                        <button 
-                          onClick={() => setMemberPage(p => Math.min(memberTotalPages, p + 1))} 
-                          disabled={memberPage === memberTotalPages}
-                          className="btn" 
-                          style={{ 
-                            background: memberPage === memberTotalPages ? 'transparent' : 'var(--primary-light)', 
-                            color: memberPage === memberTotalPages ? 'var(--text-muted)' : 'var(--primary)',
-                            opacity: memberPage === memberTotalPages ? 0.5 : 1,
-                            padding: '0.5rem 1rem'
-                          }}
-                        >
-                          Next <ChevronRight size={18} />
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
+                  <Pagination page={memberPage} totalPages={memberTotalPages} onPageChange={setMemberPage} />
+                </>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
 
       {/* Rename/Create Group Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-              onClick={handleCloseModal}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingGroup ? 'Rename Group' : 'Create Group'}
+      >
+        <form onSubmit={handleSaveGroup}>
+          <div className="input-group">
+            <label>Group Name *</label>
+            <input
+              type="text"
+              className="form-input"
+              placeholder="VIP Customers"
+              required
+              value={formData.group_name}
+              onChange={(e) => setFormData({ group_name: e.target.value })}
             />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="glass-card custom-scrollbar"
-              style={{ 
-                position: 'relative', 
-                width: '100%', 
-                maxWidth: '400px', 
-                maxHeight: '90vh', 
-                overflowY: 'auto', 
-                padding: '2rem', 
-                zIndex: 51, 
-                background: 'rgba(24, 24, 27, 0.95)',
-                display: 'flex',
-                flexDirection: 'column'
-              }}
-            >
-              <button 
-                onClick={handleCloseModal}
-                style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-              >
-                <X size={20} />
-              </button>
-              
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem' }}>
-                {editingGroup ? 'Rename Group' : 'Create Group'}
-              </h2>
-
-              <form onSubmit={handleSaveGroup}>
-                <div className="input-group">
-                  <label>Group Name *</label>
-                  <input 
-                    type="text" 
-                    placeholder="VIP Customers" 
-                    required 
-                    value={formData.group_name}
-                    onChange={(e) => setFormData({ group_name: e.target.value })}
-                    style={{ paddingLeft: '1rem' }}
-                  />
-                </div>
-                
-                <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }}>
-                  {editingGroup ? 'Save Changes' : 'Create Group'}
-                </button>
-              </form>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+            {editingGroup ? 'Save Changes' : 'Create Group'}
+          </button>
+        </form>
+      </Modal>
 
       {/* Add Member Modal */}
-      <AnimatePresence>
-        {isAddMemberOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-              onClick={() => setIsAddMemberOpen(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="glass-card"
-              style={{ 
-                position: 'relative', 
-                width: '100%', 
-                maxWidth: '480px', 
-                height: '520px', 
-                padding: '2rem', 
-                zIndex: 51, 
-                background: 'rgba(24, 24, 27, 0.98)',
-                display: 'flex',
-                flexDirection: 'column'
-              }}
-            >
-              <button 
-                onClick={() => setIsAddMemberOpen(false)}
-                style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-              >
-                <X size={20} />
-              </button>
-              
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                Add Contacts to Group
-              </h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-                Search and add your active contacts into <strong style={{ color: 'var(--text-main)' }}>{selectedGroup?.group_name}</strong>.
-              </p>
+      <Modal
+        isOpen={isAddMemberOpen}
+        onClose={() => setIsAddMemberOpen(false)}
+        title="Add Contacts to Group"
+        subtitle={
+          selectedGroup
+            ? `Search and add your active contacts into ${selectedGroup.group_name}.`
+            : undefined
+        }
+        size="md"
+      >
+        <SearchInput
+          value={addMemberSearch}
+          onChange={(e) => setAddMemberSearch(e.target.value)}
+          placeholder="Search contacts by name or phone..."
+          className="mb-lg"
+        />
 
-              {/* Modal Search bar */}
-              <div style={{ position: 'relative', width: '100%', marginBottom: '1.25rem' }}>
-                <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
-                <input 
-                  type="text" 
-                  placeholder="Search contacts by name or phone..." 
-                  value={addMemberSearch}
-                  onChange={(e) => setAddMemberSearch(e.target.value)}
-                  style={{ 
-                    width: '100%', 
-                    padding: '0.625rem 1rem 0.625rem 2.5rem', 
-                    background: 'rgba(0,0,0,0.2)', 
-                    border: '1px solid var(--border)', 
-                    borderRadius: '0.75rem', 
-                    color: 'white',
-                    fontSize: '0.875rem',
-                    outline: 'none'
-                  }}
-                />
-              </div>
-
-              {/* Scrollable list */}
-              <div style={{ overflowY: 'auto', flex: 1, paddingRight: '0.25rem' }}>
-                {getNonMembers().length === 0 ? (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-                    {allContacts.length === 0 
-                      ? 'No contacts found. Please add contacts first.' 
-                      : 'All available contacts are already members of this group!'}
-                  </div>
-                ) : (
-                  getNonMembers().map((contact) => (
-                    <div 
-                      key={contact.name}
-                      style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'space-between', 
-                        padding: '0.75rem 1rem', 
-                        background: 'rgba(255, 255, 255, 0.01)', 
-                        border: '1px solid rgba(255, 255, 255, 0.04)', 
-                        borderRadius: '0.75rem', 
-                        marginBottom: '0.5rem',
-                        transition: 'border 0.2s'
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.95rem' }}>
-                          {contact.contact_person_name}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                          {contact.phone_number}
-                        </div>
-                      </div>
-                      
-                      <button 
-                        onClick={() => handleAddMember(contact)}
-                        className="btn" 
-                        style={{ 
-                          padding: '0.375rem 0.75rem', 
-                          fontSize: '0.825rem', 
-                          background: 'var(--primary)', 
-                          color: 'white',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}
-                      >
-                        <UserPlus size={14} /> Add
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <button className="btn" onClick={() => setIsAddMemberOpen(false)} style={{ width: '100%', marginTop: '1.5rem', background: 'rgba(255,255,255,0.05)', color: 'var(--text-main)' }}>
-                Close
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Custom Reusable Confirm Modal */}
-      <AnimatePresence>
-        {confirmModal.isOpen && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-              onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="glass-card"
-              style={{ 
-                position: 'relative', 
-                width: '100%', 
-                maxWidth: '400px', 
-                padding: '2rem', 
-                zIndex: 101, 
-                background: 'rgba(24, 24, 27, 0.98)', 
-                textAlign: 'center',
-                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.08)'
-              }}
-            >
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-main)' }}>
-                {confirmModal.title}
-              </h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.925rem', marginBottom: '1.75rem', lineHeight: '1.5' }}>
-                {confirmModal.message}
-              </p>
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-                <button 
-                  className="btn" 
-                  onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
-                  style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-main)', flex: 1 }}
+        <div className="select-list" style={{ maxHeight: '320px', marginBottom: '1rem' }}>
+          {getNonMembers().length === 0 ? (
+            <p style={{ textAlign: 'center', padding: '2rem 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              {allContacts.length === 0
+                ? 'No contacts found. Please add contacts first.'
+                : 'All available contacts are already members of this group!'}
+            </p>
+          ) : (
+            getNonMembers().map((contact) => (
+              <div key={contact.name} className="select-item">
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{contact.contact_person_name}</div>
+                  <div className="text-muted" style={{ fontSize: '0.75rem' }}>{contact.phone_number}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => handleAddMember(contact)}
                 >
-                  Cancel
-                </button>
-                <button 
-                  className="btn" 
-                  onClick={confirmModal.onConfirm}
-                  style={{ background: '#ef4444', color: 'white', flex: 1 }}
-                >
-                  Confirm
+                  <UserPlus size={14} /> Add
                 </button>
               </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            ))
+          )}
+        </div>
+
+        <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={() => setIsAddMemberOpen(false)}>
+          Close
+        </button>
+      </Modal>
+
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

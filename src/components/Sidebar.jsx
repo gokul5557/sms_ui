@@ -1,9 +1,14 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, UserSquare, FolderOpen, LayoutTemplate, LogOut, Sparkles } from 'lucide-react';
+import {
+  LayoutDashboard, Users, UserSquare, FolderOpen,
+  LayoutTemplate, LogOut, MessageSquare, Megaphone,
+} from 'lucide-react';
 
 const Sidebar = ({ userInfo }) => {
   const isSuperAdmin = userInfo?.is_super_admin;
+  const displayName = userInfo?.full_name || userInfo?.name || 'User';
+  const initials = displayName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
   const handleLogout = async () => {
     try {
@@ -15,50 +20,69 @@ const Sidebar = ({ userInfo }) => {
   };
 
   return (
-    <div className="sidebar animate-in">
+    <aside className="sidebar">
       <div className="sidebar-header">
-        <div style={{ padding: '0.5rem', background: 'var(--primary-light)', borderRadius: '0.5rem' }}>
-          <Sparkles size={24} color="var(--primary)" />
+        <div className="sidebar-logo">
+          <MessageSquare size={18} />
         </div>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.025em' }}>SMS Pro</h2>
+        <div>
+          <div className="sidebar-brand">SMS Platform</div>
+          <div className="sidebar-brand-sub">Business Messaging</div>
+        </div>
       </div>
 
       <nav className="sidebar-nav">
+        <div className="sidebar-section-label">Main</div>
         <NavLink to="/dashboard" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-          <LayoutDashboard size={20} />
+          <LayoutDashboard size={18} />
           <span>Dashboard</span>
         </NavLink>
 
         {isSuperAdmin ? (
-          <NavLink to="/clients" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-            <UserSquare size={20} />
-            <span>Clients</span>
-          </NavLink>
+          <>
+            <div className="sidebar-section-label">Administration</div>
+            <NavLink to="/clients" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+              <UserSquare size={18} />
+              <span>Clients</span>
+            </NavLink>
+          </>
         ) : (
           <>
+            <div className="sidebar-section-label">Messaging</div>
             <NavLink to="/contacts" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-              <Users size={20} />
+              <Users size={18} />
               <span>Contacts</span>
             </NavLink>
             <NavLink to="/groups" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-              <FolderOpen size={20} />
+              <FolderOpen size={18} />
               <span>Groups</span>
             </NavLink>
             <NavLink to="/templates" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
-              <LayoutTemplate size={20} />
+              <LayoutTemplate size={18} />
               <span>Templates</span>
+            </NavLink>
+            <NavLink to="/campaigns" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+              <Megaphone size={18} />
+              <span>Campaigns</span>
             </NavLink>
           </>
         )}
       </nav>
 
-      <div style={{ marginTop: 'auto', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
-        <button className="nav-item" onClick={handleLogout} style={{ width: '100%', background: 'transparent', border: 'none', cursor: 'pointer' }}>
-          <LogOut size={20} />
-          <span>Logout</span>
+      <div className="sidebar-footer">
+        <div className="user-card">
+          <div className="user-avatar">{initials}</div>
+          <div style={{ minWidth: 0 }}>
+            <div className="user-name">{displayName}</div>
+            <div className="user-role">{isSuperAdmin ? 'Administrator' : 'Client Account'}</div>
+          </div>
+        </div>
+        <button className="nav-item" onClick={handleLogout} type="button">
+          <LogOut size={18} />
+          <span>Sign out</span>
         </button>
       </div>
-    </div>
+    </aside>
   );
 };
 
